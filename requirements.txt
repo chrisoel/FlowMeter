@@ -1,0 +1,21 @@
+# Versionen entsprechen sbom.cdx.json
+
+# Direkte Abhängigkeiten
+matplotlib==3.11.2
+python-dateutil==4.0.0
+PyYAML==6.0.5
+seaborn==0.13.2
+tkcalendar==1.6.1
+
+# Transitive Abhängigkeiten
+babel==2.19.0
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+numpy==2.5.5
+packaging==26.4
+pandas==3.1.2
+pillow==13.0.0
+pyparsing==3.3.4
+tzdata==2026.6
