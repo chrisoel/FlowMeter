@@ -173,6 +173,7 @@ cython_debug/
 # Texte
 *.txt
 !requirements.txt
+!requirements-dev.txt
 .testmondata
 *.DS_Store
 *.db

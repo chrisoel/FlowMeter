@@ -1,93 +1,56 @@
-import sys, os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../')))
+from typing import ClassVar
 
-from flowmeter.database.database import Database
+from flowmeter.database.database import Database, Row
+
 
 class BaseMeter:
-    def __init__(self, database: Database):
+    """Gemeinsame Logik der Zähler; Unterklassen legen `meter_type` fest."""
+
+    meter_type: ClassVar[str]
+
+    def __init__(self, database: Database | None = None) -> None:
         self.record = 0.0
-        self.database = database
+        self.database = database or Database.open_default()
 
-    def record_reading(self, new_record):
-        last_record = self.get_last_record()
-
+    def record_reading(self, new_record: float) -> None:
         if not isinstance(new_record, float):
             raise ValueError("Ungültige Eingabe. Es sind nur Fließkommazahlen erlaubt.")
-        
+
         if new_record < 0:
             raise ValueError("Der Zählerstand darf nicht negativ sein.")
 
-        if last_record:
-            if new_record < last_record:
-                raise ValueError("Der neue Zählerstand muss größer sein als der letzte Zählerstand.")
+        if new_record < self.get_last_record():
+            raise ValueError("Der neue Zählerstand muss größer sein als der letzte Zählerstand.")
 
         self.record = new_record
         self.save_reading()
 
-    def save_reading(self):
-        try:
-            if isinstance(self, ElectricityMeter):
-                self.database.insert_electricity_meter(self.record)
-            elif isinstance(self, GasMeter):
-                self.database.insert_gas_meter(self.record)
-            else:
-                raise ValueError("Unbekannter Zählertyp. Der Wert kann nicht gespeichert werden.")
-        except Exception:
-            raise
+    def save_reading(self) -> None:
+        self.database.insert_meter_reading(self.meter_type, self.record)
 
-    def get_last_record(self):
-        try:
-            if isinstance(self, ElectricityMeter):
-                last_record = self.database.get_last_electricity_meter()
-            elif isinstance(self, GasMeter):
-                last_record = self.database.get_last_gas_meter()
-            else:
-                raise ValueError("Unbekannter Zählertyp.")
+    def get_last_record(self) -> float:
+        last_entry = self.database.get_last_entry(self.meter_type)
+        if last_entry is None:
+            return 0.0
+        # SQLite speichert ganze Zahlen in DECIMAL-Spalten als INTEGER, 1000.0 kommt als 1000 zurück
+        return float(last_entry[2])
 
-            if not last_record:
-                return 0.0
-            
-            return last_record[2]
+    def get_all_records(self) -> list[Row]:
+        return self.database.get_all_entries(self.meter_type)
+
+    def reset_all_data(self) -> None:
+        self.database.delete_all_data()
+
+    def delete_record(self, record_id: int) -> None:
+        try:
+            self.database.delete_entry(self.meter_type, record_id)
         except Exception as e:
-            raise
+            raise ValueError(f"Fehler beim Löschen des Eintrags mit ID {record_id}: {e}") from e
 
-    def get_all_records(self):
-        try:
-            if isinstance(self, ElectricityMeter):
-                return self.database.get_all_electricity_meters()
-            elif isinstance(self, GasMeter):
-                return self.database.get_all_gas_meters()
-        except Exception:
-            raise
-
-    def reset_all_data(self):
-        try:
-            self.database.delete_all_data()
-        except Exception:
-            raise
-
-    def delete_record(self, record_id):
-        try:
-            if isinstance(self, ElectricityMeter):
-                self.database.delete_electricity_meter(record_id)
-            elif isinstance(self, GasMeter):
-                self.database.delete_gas_meter(record_id)
-            else:
-                raise ValueError("Unbekannter Zählertyp.")
-        except Exception as e:
-            raise ValueError(f"Fehler beim Löschen des Eintrags mit ID {record_id}: {str(e)}")
 
 class ElectricityMeter(BaseMeter):
-    def __init__(self, database=None):
-        if database is None:
-            database = Database()
-            database.initialize()
-        super().__init__(database=database)
+    meter_type = "electricity"
+
 
 class GasMeter(BaseMeter):
-    def __init__(self, database=None):
-        if database is None:
-            database = Database()
-            database.initialize()
-        super().__init__(database=database)
-
+    meter_type = "gas"

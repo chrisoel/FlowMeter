@@ -1,131 +1,123 @@
-import os, sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
+from datetime import datetime
+from itertools import pairwise
+from typing import Any, TypedDict
 
-from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
-from flowmeter.database.database import Database
+
+from flowmeter.database.database import Database, Row
+
+TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+
+class Provider(TypedDict):
+    energy_type: str
+    annual_energy: int
+    start_date: str
+
+
+class MonthlyConsumption(TypedDict):
+    date: str
+    consumption: float
+
+
+def _to_provider(row: Row) -> Provider:
+    return {"energy_type": row[1], "annual_energy": row[2], "start_date": row[3]}
+
 
 class EnergyProvider:
-    def __init__(self, database=None):
-        if database is None:
-            database = Database()
-            database.initialize()
-        self.database = database
+    def __init__(self, database: Database | None = None) -> None:
+        self.database = database or Database.open_default()
 
-    def add_provider(self, energy_type, annual_energy, start_date):
+    def add_provider(self, energy_type: str, annual_energy: int, start_date: str) -> None:
         try:
             self.database.insert_energy_provider(energy_type, annual_energy, start_date)
         except Exception as e:
-            raise ValueError(f"Fehler beim Hinzufügen/Aktualisieren des Energieanbieters: {str(e)}")
+            raise ValueError(
+                f"Fehler beim Hinzufügen/Aktualisieren des Energieanbieters: {e}"
+            ) from e
 
-    def update_provider(self, energy_type, annual_energy, start_date):
+    def update_provider(self, energy_type: str, annual_energy: int, start_date: str) -> None:
         try:
             self.database.update_energy_provider(energy_type, annual_energy, start_date)
         except Exception as e:
-            raise ValueError(f"Fehler beim Aktualisieren des Energieanbieters: {str(e)}")
+            raise ValueError(f"Fehler beim Aktualisieren des Energieanbieters: {e}") from e
 
-    def delete_provider(self, energy_type):
+    def delete_provider(self, energy_type: str) -> None:
         try:
             self.database.delete_energy_provider(energy_type)
         except Exception as e:
-            raise ValueError(f"Fehler beim Löschen des Energieanbieters: {str(e)}")
+            raise ValueError(f"Fehler beim Löschen des Energieanbieters: {e}") from e
 
-    def get_provider(self, energy_type):
+    def get_provider(self, energy_type: str) -> Provider | None:
         try:
-            result = self.database.get_energy_provider(energy_type)
-            if result:
-                return {
-                    'energy_type': result[1],
-                    'annual_energy': result[2],
-                    'start_date': result[3]
-                }
-            return None
+            row = self.database.get_energy_provider(energy_type)
         except Exception as e:
-            raise ValueError(f"Fehler beim Abrufen des Energieanbieters: {str(e)}")
+            raise ValueError(f"Fehler beim Abrufen des Energieanbieters: {e}") from e
+        return _to_provider(row) if row else None
 
-    def get_all_providers(self):
+    def get_all_providers(self) -> list[Provider]:
         try:
-            results = self.database.get_all_energy_providers()
-            return [
-                {
-                    'energy_type': result[1],
-                    'annual_energy': result[2],
-                    'start_date': result[3]
-                }
-                for result in results
-            ]
+            rows = self.database.get_all_energy_providers()
         except Exception as e:
-            raise ValueError(f"Fehler beim Abrufen aller Energieanbieter: {str(e)}")
+            raise ValueError(f"Fehler beim Abrufen aller Energieanbieter: {e}") from e
+        return [_to_provider(row) for row in rows]
 
-    def prepare_monthly_data(self, energy_type, current_date=None):
+    def prepare_monthly_data(
+        self, energy_type: str, current_date: datetime | None = None
+    ) -> list[MonthlyConsumption]:
+        """Monatliche Sollwerte von einem Jahr vor bis ein Jahr nach dem Stichtag."""
         try:
             provider = self.get_provider(energy_type)
             if not provider:
                 raise ValueError(f"Kein Anbieter mit Typ {energy_type} gefunden.")
 
-            annual_energy = provider['annual_energy']
-            start_date = datetime.strptime(provider['start_date'], '%Y-%m-%d')
-
-            if current_date is None:
-                current_date = datetime.now()
-
-            monthly_energy = annual_energy / 12
-            start_period = current_date - relativedelta(years=1)
-            end_period = current_date + relativedelta(years=1)
-            data_points = []
-            current = start_period
-            while current <= end_period:
-                if current >= start_date:
-                    data_points.append({
-                        'date': current.strftime('%Y-%m-%d'),
-                        'consumption': monthly_energy
-                    })
-                current += relativedelta(months=1)
-
-            return data_points
-
+            start_date = datetime.strptime(provider["start_date"], "%Y-%m-%d")
+            monthly_energy = provider["annual_energy"] / 12
+            # Jeden Monat vom Stichtag aus rechnen: schrittweise addiert würde aus dem 31.
+            # nach dem ersten kürzeren Monat dauerhaft der 28., 29. oder 30.
+            reference_date = current_date or datetime.now()
+            dates = [reference_date + relativedelta(months=offset) for offset in range(-12, 13)]
+            return [
+                {"date": date.strftime("%Y-%m-%d"), "consumption": monthly_energy}
+                for date in dates
+                if date >= start_date
+            ]
         except Exception as e:
-            raise ValueError(f"Fehler bei der Vorbereitung der monatlichen Daten: {str(e)}")
-        
-    def calculate_consumption(self, meter_type):
+            raise ValueError(f"Fehler bei der Vorbereitung der monatlichen Daten: {e}") from e
+
+    def calculate_consumption(self, meter_type: str) -> dict[str, Any]:
+        """Verbrauch pro Stunde zwischen je zwei aufeinanderfolgenden Zählerständen."""
         try:
-            if meter_type == "electricity":
-                entries = self.database.get_all_electricity_meters()
-            elif meter_type == "gas":
-                entries = self.database.get_all_gas_meters()
-            else:
+            if meter_type not in ("electricity", "gas"):
                 raise ValueError("Ungültiger Zählertyp. Verwenden Sie 'electricity' oder 'gas'.")
 
-            entries = sorted(entries, key=lambda x: x[1])
+            entries = sorted(
+                (datetime.strptime(timestamp, TIMESTAMP_FORMAT), record_id, reading)
+                for record_id, timestamp, reading in self.database.get_all_entries(meter_type)
+            )
 
             if len(entries) < 2:
                 return {"message": "Nicht genügend Datenpunkte für Verbrauchsberechnung."}
 
             consumptions = []
-            for i in range(1, len(entries)):
-                prev_value, prev_time = entries[i - 1][0], datetime.strptime(entries[i - 1][1], "%Y-%m-%d %H:%M:%S")
-                current_value, current_time = entries[i][0], datetime.strptime(entries[i][1], "%Y-%m-%d %H:%M:%S")
-
-                time_diff = (current_time - prev_time).total_seconds() / 3600
-
-                if time_diff > 0:
-                    consumptions.append((current_value - prev_value) / time_diff)
+            for (previous_time, _, previous_reading), (time, _, reading) in pairwise(entries):
+                hours = (time - previous_time).total_seconds() / 3600
+                if hours > 0:
+                    consumptions.append((reading - previous_reading) / hours)
 
             if not consumptions:
                 return {
                     "message": "Keine gültigen Verbrauchsdaten vorhanden.",
                     "average_consumption": None,
                     "consumptions": [],
-                    "total_entries": len(entries)
+                    "total_entries": len(entries),
                 }
 
-            avg_consumption = sum(consumptions) / len(consumptions)
-
             return {
-                "average_consumption": avg_consumption,
+                "average_consumption": sum(consumptions) / len(consumptions),
                 "consumptions": consumptions,
-                "total_entries": len(entries)
+                "total_entries": len(entries),
             }
 
         except Exception as e:
-            raise ValueError(f"Fehler bei der Verbrauchsberechnung: {str(e)}")
+            raise ValueError(f"Fehler bei der Verbrauchsberechnung: {e}") from e

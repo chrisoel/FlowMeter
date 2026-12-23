@@ -1,0 +1,19 @@
+# Hält die fixierten Abhängigkeiten und die GitHub Actions aktuell.
+# Ändert sich requirements.txt, muss sbom.cdx.json neu erzeugt werden;
+# der Test tests/sbom_test.py erinnert daran.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      entwicklung:
+        patterns: ["pytest*", "ruff", "mypy", "types-*"]
+      laufzeit:
+        patterns: ["*"]
+        exclude-patterns: ["pytest*", "ruff", "mypy", "types-*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
