@@ -3,6 +3,7 @@ import tkinter as tk
 from flowmeter.gui.rotatingcounter import RotatingCounter
 from tkinter import messagebox
 
+
 class GasMeterGUI:
     def __init__(self, root):
         self.root = root
@@ -11,7 +12,9 @@ class GasMeterGUI:
         self.create_meter()
 
     def create_meter(self):
-        tk.Label(self.root, text="Gas-Zählerstand eingeben", font=("Arial", 18), fg="white", bg="black").pack(pady=20)
+        tk.Label(
+            self.root, text="Gas-Zählerstand eingeben", font=("Arial", 18), fg="white", bg="black"
+        ).pack(pady=20)
         placeholder = tk.Frame(self.root, width=590, height=20, bg="black")
         placeholder.pack()
 
@@ -27,15 +30,21 @@ class GasMeterGUI:
         gas_values = list(map(int, last_record_str.replace(".", "").zfill(8)))
         for i, value in enumerate(gas_values):
             highlight = i >= 5
-            counter = RotatingCounter(self.root, 50 + i * 60, 100, initial_value=value, highlight=highlight)
+            counter = RotatingCounter(
+                self.root, 50 + i * 60, 100, initial_value=value, highlight=highlight
+            )
             self.gas_meter_list.append(counter)
 
         tk.Label(self.root, bg="black").pack(pady=80)
 
-        save_button = tk.Button(self.root, text="Speichern", font=("Arial", 12), command=self.save_values)
+        save_button = tk.Button(
+            self.root, text="Speichern", font=("Arial", 12), command=self.save_values
+        )
         save_button.pack(pady=5)
 
-        reset_button = tk.Button(self.root, text="Zurücksetzen", font=("Arial", 12), command=self.reset_to_last)
+        reset_button = tk.Button(
+            self.root, text="Zurücksetzen", font=("Arial", 12), command=self.reset_to_last
+        )
         reset_button.pack(pady=5)
 
     def save_values(self):

@@ -1,0 +1,32 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PTH", "RUF", "PL"]
+ignore = ["PLR2004"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--cov --cov-report=term-missing"
+# Warnungen sind Fehler, damit z. B. offene Datenbankverbindungen auffallen.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["flowmeter"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.mypy]
+python_version = "3.12"
+files = ["flowmeter"]
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+# seaborn und tkcalendar bringen keine Typinformationen mit.
+module = ["seaborn.*", "tkcalendar.*"]
+ignore_missing_imports = true

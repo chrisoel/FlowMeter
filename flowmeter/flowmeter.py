@@ -1,6 +1,7 @@
 import sys
 import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../')))
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../")))
 
 from tkinter import messagebox
 import tkinter as tk
@@ -24,48 +25,67 @@ class FlowMeterGUI:
         self.create_main_menu()
 
     def create_main_menu(self):
-        title_label = tk.Label(self.root, text="FlowMeter", font=("Arial", 18), fg="white", bg="black")
+        title_label = tk.Label(
+            self.root, text="FlowMeter", font=("Arial", 18), fg="white", bg="black"
+        )
         title_label.pack(pady=20)
 
         gas_button = tk.Button(
-            self.root, text="Gas-Zählerstand eingeben", font=("Arial", 12), width=25,
-            command=self.open_gas_meter_gui
+            self.root,
+            text="Gas-Zählerstand eingeben",
+            font=("Arial", 12),
+            width=25,
+            command=self.open_gas_meter_gui,
         )
         gas_button.pack(pady=5)
 
         show_gas_button = tk.Button(
-            self.root, text="Gasdaten anzeigen", font=("Arial", 12), width=25,
-            command=self.show_gas_data
+            self.root,
+            text="Gasdaten anzeigen",
+            font=("Arial", 12),
+            width=25,
+            command=self.show_gas_data,
         )
-        show_gas_button.pack(pady=5)        
+        show_gas_button.pack(pady=5)
 
         electricity_button = tk.Button(
-            self.root, text="Strom-Zählerstand eingeben", font=("Arial", 12), width=25,
-            command=self.open_electricity_meter_gui
+            self.root,
+            text="Strom-Zählerstand eingeben",
+            font=("Arial", 12),
+            width=25,
+            command=self.open_electricity_meter_gui,
         )
         electricity_button.pack(pady=5)
 
         show_electricity_button = tk.Button(
-            self.root, text="Stromdaten anzeigen", font=("Arial", 12), width=25,
-            command=self.show_electricity_data
+            self.root,
+            text="Stromdaten anzeigen",
+            font=("Arial", 12),
+            width=25,
+            command=self.show_electricity_data,
         )
         show_electricity_button.pack(pady=5)
 
         provider_button = tk.Button(
-            self.root, text="Energieversorger einstellen", font=("Arial", 12), width=25,
-            command=self.open_provider_settings_gui
+            self.root,
+            text="Energieversorger einstellen",
+            font=("Arial", 12),
+            width=25,
+            command=self.open_provider_settings_gui,
         )
         provider_button.pack(pady=5)
 
         reset_button = tk.Button(
-            self.root, text="Alles zurücksetzen", font=("Arial", 12), width=25,
-            command=self.reset_all_data
+            self.root,
+            text="Alles zurücksetzen",
+            font=("Arial", 12),
+            width=25,
+            command=self.reset_all_data,
         )
         reset_button.pack(pady=5)
 
         exit_button = tk.Button(
-            self.root, text="Beenden", font=("Arial", 12), width=25,
-            command=self.root.quit
+            self.root, text="Beenden", font=("Arial", 12), width=25, command=self.root.quit
         )
         exit_button.pack(pady=5)
 
@@ -113,7 +133,9 @@ class FlowMeterGUI:
             if not records:
                 tk.messagebox.showinfo("Stromdaten", "Keine Daten verfügbar.")
                 return
-            self.open_data_display_window("Stromdaten anzeigen", records, self.delete_electricity_entry)
+            self.open_data_display_window(
+                "Stromdaten anzeigen", records, self.delete_electricity_entry
+            )
         except Exception as e:
             tk.messagebox.showerror("Fehler", f"Fehler beim Abrufen der Stromdaten: {str(e)}")
 

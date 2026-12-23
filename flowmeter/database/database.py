@@ -1,12 +1,18 @@
 import sys, os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../')))
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../")))
 
 import re
 import sqlite3
 import yaml
 
+
 class Database:
-    def __init__(self, database_name="flowmeter/database/meter_readings.db", schema_file="flowmeter/database/database_model.yaml"):
+    def __init__(
+        self,
+        database_name="flowmeter/database/meter_readings.db",
+        schema_file="flowmeter/database/database_model.yaml",
+    ):
         self.database_name = database_name
         self.schema_file = schema_file
         self.connection = None
@@ -53,7 +59,10 @@ class Database:
             for table in self.schema["database"]["tables"]:
                 table_name = table["name"]
                 columns = ", ".join(
-                    [f"{column['name']} {column['type']} {' '.join(column.get('constraints', []))}" for column in table["columns"]]
+                    [
+                        f"{column['name']} {column['type']} {' '.join(column.get('constraints', []))}"
+                        for column in table["columns"]
+                    ]
                 )
                 unique_constraints = table.get("unique_constraints", [])
                 for constraint in unique_constraints:
@@ -78,7 +87,6 @@ class Database:
             except sqlite3.Error:
                 return False
         return True
-
 
     def insert_energy_provider(self, energy_type, annual_energy, start_date):
         sql_insert = self.schema["database"]["sql"]["insert_energy_data"]

@@ -1,5 +1,6 @@
 import os, sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../')))
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../")))
 
 from flowmeter.logic.energyprovider import EnergyProvider
 import matplotlib.pyplot as plt
@@ -50,7 +51,9 @@ class DataDisplayGUI:
             return {"electricity": None, "gas": None}
 
     def create_table(self):
-        tk.Label(self.root, text="Datenanzeige", font=("Arial", 18), fg="white", bg="black").pack(pady=10)
+        tk.Label(self.root, text="Datenanzeige", font=("Arial", 18), fg="white", bg="black").pack(
+            pady=10
+        )
         table_frame = tk.Frame(self.root, bg="black")
         table_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
@@ -75,7 +78,7 @@ class DataDisplayGUI:
             button_frame,
             text="Ausgewählten Eintrag löschen",
             font=("Arial", 12),
-            command=self.delete_selected_entry
+            command=self.delete_selected_entry,
         )
         delete_button.pack(side=tk.LEFT, padx=5)
 
@@ -92,13 +95,28 @@ class DataDisplayGUI:
         sns.set_theme(style="darkgrid")
         fig, ax = plt.subplots(figsize=(6, 4), dpi=100)
 
-        sns.lineplot(x=timestamps, y=values, ax=ax, marker="o", color="blue", linewidth=2.5, label="Verbrauchsdaten")
+        sns.lineplot(
+            x=timestamps,
+            y=values,
+            ax=ax,
+            marker="o",
+            color="blue",
+            linewidth=2.5,
+            label="Verbrauchsdaten",
+        )
 
         # Ziel-Linien für Strom und Gas einfügen
         if self.energy_targets["electricity"]:
-            ax.axhline(y=self.energy_targets["electricity"], color="green", linestyle="--", label="Ziel (Strom)")
+            ax.axhline(
+                y=self.energy_targets["electricity"],
+                color="green",
+                linestyle="--",
+                label="Ziel (Strom)",
+            )
         if self.energy_targets["gas"]:
-            ax.axhline(y=self.energy_targets["gas"], color="red", linestyle="--", label="Ziel (Gas)")
+            ax.axhline(
+                y=self.energy_targets["gas"], color="red", linestyle="--", label="Ziel (Gas)"
+            )
 
         ax.set_title("Datenverlauf", fontsize=16, weight="bold", color="#333333")
         ax.set_xlabel("Zeit", fontsize=12, color="#555555")
@@ -134,10 +152,14 @@ class DataDisplayGUI:
     def delete_selected_entry(self):
         selected_item = self.tree.selection()
         if not selected_item:
-            tk.messagebox.showwarning("Warnung", "Bitte wählen Sie einen Eintrag aus, um ihn zu löschen.")
+            tk.messagebox.showwarning(
+                "Warnung", "Bitte wählen Sie einen Eintrag aus, um ihn zu löschen."
+            )
             return
 
-        confirm = tk.messagebox.askyesno("Bestätigung", "Möchten Sie diesen Eintrag wirklich löschen?")
+        confirm = tk.messagebox.askyesno(
+            "Bestätigung", "Möchten Sie diesen Eintrag wirklich löschen?"
+        )
         if confirm:
             for item in selected_item:
                 record = self.tree.item(item, "values")

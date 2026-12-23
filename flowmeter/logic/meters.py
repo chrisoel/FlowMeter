@@ -1,7 +1,9 @@
 import sys, os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../')))
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../")))
 
 from flowmeter.database.database import Database
+
 
 class BaseMeter:
     def __init__(self, database: Database):
@@ -13,13 +15,15 @@ class BaseMeter:
 
         if not isinstance(new_record, float):
             raise ValueError("Ungültige Eingabe. Es sind nur Fließkommazahlen erlaubt.")
-        
+
         if new_record < 0:
             raise ValueError("Der Zählerstand darf nicht negativ sein.")
 
         if last_record:
             if new_record < last_record:
-                raise ValueError("Der neue Zählerstand muss größer sein als der letzte Zählerstand.")
+                raise ValueError(
+                    "Der neue Zählerstand muss größer sein als der letzte Zählerstand."
+                )
 
         self.record = new_record
         self.save_reading()
@@ -46,7 +50,7 @@ class BaseMeter:
 
             if not last_record:
                 return 0.0
-            
+
             return last_record[2]
         except Exception as e:
             raise
@@ -77,6 +81,7 @@ class BaseMeter:
         except Exception as e:
             raise ValueError(f"Fehler beim Löschen des Eintrags mit ID {record_id}: {str(e)}")
 
+
 class ElectricityMeter(BaseMeter):
     def __init__(self, database=None):
         if database is None:
@@ -84,10 +89,10 @@ class ElectricityMeter(BaseMeter):
             database.initialize()
         super().__init__(database=database)
 
+
 class GasMeter(BaseMeter):
     def __init__(self, database=None):
         if database is None:
             database = Database()
             database.initialize()
         super().__init__(database=database)
-
