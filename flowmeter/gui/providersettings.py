@@ -1,23 +1,19 @@
-import os, sys
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../")))
-
 import tkinter as tk
-from tkinter import messagebox
-from tkinter import ttk
+from tkinter import messagebox, ttk
+
 from tkcalendar import Calendar
+
 from flowmeter.logic.energyprovider import EnergyProvider
-import os
 
 
 class ProviderSettingsGUI:
-    def __init__(self, root):
+    def __init__(self, root: tk.Toplevel | tk.Tk) -> None:
         self.root = root
         self.root.title("Energieversorger einstellen")
         self.root.geometry("290x700")
         self.root.configure(bg="black")
         self.root.resizable(False, False)
-        self.provider = EnergyProvider(database=None)
+        self.provider = EnergyProvider()
 
         container = ttk.Frame(self.root)
         canvas = tk.Canvas(container, bg="black", highlightthickness=0)
@@ -25,7 +21,7 @@ class ProviderSettingsGUI:
         self.scrollable_frame = ttk.Frame(canvas)
 
         self.scrollable_frame.bind(
-            "<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+            "<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all"))
         )
 
         canvas.create_window((0, 0), window=self.scrollable_frame, anchor="nw")
@@ -36,42 +32,13 @@ class ProviderSettingsGUI:
 
         self.create_provider_settings()
 
-    def create_provider_settings(self):
-        tk.Label(
-            self.scrollable_frame,
-            text="Energieversorger einstellen",
-            font=("Arial", 16),
-            fg="white",
-            bg="black",
-        ).pack(pady=10)
+    def create_provider_settings(self) -> None:
+        self._add_label("Energieversorger einstellen", font_size=16, pady=10)
 
-        tk.Label(
-            self.scrollable_frame, text="Strom Vertrag", font=("Arial", 14), fg="white", bg="black"
-        ).pack(pady=5)
-        tk.Label(self.scrollable_frame, text="Vertragsstart:", fg="white", bg="black").pack()
-        self.electricity_calendar = Calendar(
-            self.scrollable_frame, selectmode="day", date_pattern="yyyy-MM-dd"
+        self.electricity_calendar, self.electricity_annual_energy = self._add_contract(
+            "Strom Vertrag", pady=5
         )
-        self.electricity_calendar.pack(pady=5)
-        tk.Label(
-            self.scrollable_frame, text="Jährliche Energie (kWh):", fg="white", bg="black"
-        ).pack()
-        self.electricity_annual_energy = tk.Entry(self.scrollable_frame, width=30)
-        self.electricity_annual_energy.pack(pady=5)
-
-        tk.Label(
-            self.scrollable_frame, text="Gas Vertrag", font=("Arial", 14), fg="white", bg="black"
-        ).pack(pady=10)
-        tk.Label(self.scrollable_frame, text="Vertragsstart:", fg="white", bg="black").pack()
-        self.gas_calendar = Calendar(
-            self.scrollable_frame, selectmode="day", date_pattern="yyyy-MM-dd"
-        )
-        self.gas_calendar.pack(pady=5)
-        tk.Label(
-            self.scrollable_frame, text="Jährliche Energie (kWh):", fg="white", bg="black"
-        ).pack()
-        self.gas_annual_energy = tk.Entry(self.scrollable_frame, width=30)
-        self.gas_annual_energy.pack(pady=5)
+        self.gas_calendar, self.gas_annual_energy = self._add_contract("Gas Vertrag", pady=10)
 
         save_button = tk.Button(
             self.scrollable_frame,
@@ -85,25 +52,41 @@ class ProviderSettingsGUI:
         )
         close_button.pack(pady=5)
 
-    def save_provider_settings(self):
+    def _add_label(self, text: str, font_size: int | None = None, pady: int = 0) -> None:
+        label = tk.Label(self.scrollable_frame, text=text, fg="white", bg="black")
+        if font_size:
+            label.configure(font=("Arial", font_size))
+        label.pack(pady=pady)
+
+    def _add_contract(self, title: str, pady: int) -> tuple[Calendar, tk.Entry]:
+        """Eingabefelder eines Vertrags: Startdatum und jährliche Energie."""
+        self._add_label(title, font_size=14, pady=pady)
+        self._add_label("Vertragsstart:")
+        calendar = Calendar(self.scrollable_frame, selectmode="day", date_pattern="yyyy-MM-dd")
+        calendar.pack(pady=5)
+        self._add_label("Jährliche Energie (kWh):")
+        annual_energy = tk.Entry(self.scrollable_frame, width=30)
+        annual_energy.pack(pady=5)
+        return calendar, annual_energy
+
+    def save_provider_settings(self) -> None:
         try:
-            electricity_start_date = self.electricity_calendar.get_date()
-            gas_start_date = self.gas_calendar.get_date()
             electricity_annual_energy = self.electricity_annual_energy.get()
             gas_annual_energy = self.gas_annual_energy.get()
 
-            if not electricity_annual_energy.isdigit():
+            # isdecimal statt isdigit: Zeichen wie "²" kann int() nicht umwandeln
+            if not electricity_annual_energy.isdecimal():
                 raise ValueError("Die jährliche Energie für Strom muss eine ganze Zahl sein.")
-            if not gas_annual_energy.isdigit():
+            if not gas_annual_energy.isdecimal():
                 raise ValueError("Die jährliche Energie für Gas muss eine ganze Zahl sein.")
 
             self.provider.add_provider(
-                "electricity", int(electricity_annual_energy), electricity_start_date
+                "electricity", int(electricity_annual_energy), self.electricity_calendar.get_date()
             )
-            self.provider.add_provider("gas", int(gas_annual_energy), gas_start_date)
+            self.provider.add_provider("gas", int(gas_annual_energy), self.gas_calendar.get_date())
 
-            tk.messagebox.showinfo("Erfolg", "Einstellungen wurden erfolgreich gespeichert!")
+            messagebox.showinfo("Erfolg", "Einstellungen wurden erfolgreich gespeichert!")
         except ValueError as e:
-            tk.messagebox.showerror("Fehler", str(e))
+            messagebox.showerror("Fehler", str(e))
         except Exception as e:
-            tk.messagebox.showerror("Fehler", f"Ein unerwarteter Fehler ist aufgetreten: {str(e)}")
+            messagebox.showerror("Fehler", f"Ein unerwarteter Fehler ist aufgetreten: {e}")

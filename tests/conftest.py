@@ -1,7 +1,9 @@
 """Gemeinsame Fixtures. Alle Datenbanken liegen im temporären Ordner des jeweiligen Tests."""
 
 import sqlite3
+import tkinter as tk
 from contextlib import closing
+from tkinter import messagebox
 
 import pytest
 
@@ -41,3 +43,50 @@ def add_reading():
             )
 
     return add
+
+
+@pytest.fixture
+def root():
+    window = tk.Tk()
+    yield window
+    window.destroy()
+
+
+class Dialogs:
+    """Ersetzt die Dialogfenster: merkt sich die Aufrufe und beantwortet Rückfragen."""
+
+    def __init__(self):
+        self.shown = []
+        self.answer = True
+
+    def record(self, kind):
+        def show(title, message):
+            self.shown.append((kind, title, message))
+            return self.answer
+
+        return show
+
+
+@pytest.fixture
+def dialogs(monkeypatch):
+    dialogs = Dialogs()
+    for kind in ("showinfo", "showwarning", "showerror", "askyesno"):
+        monkeypatch.setattr(messagebox, kind, dialogs.record(kind))
+    return dialogs
+
+
+@pytest.fixture
+def press():
+    """Drückt den Knopf mit der angegebenen Beschriftung."""
+
+    def find(widget, text):
+        for child in widget.winfo_children():
+            if isinstance(child, tk.Button) and child.cget("text") == text:
+                yield child
+            yield from find(child, text)
+
+    def press_button(window, text):
+        (button,) = find(window, text)
+        button.invoke()
+
+    return press_button
